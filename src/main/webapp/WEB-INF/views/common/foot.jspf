@@ -1,0 +1,11 @@
+</main>
+
+<footer style="border-top:1px solid var(--line); padding:22px 0; margin-top:20px;">
+    <div class="wrap" style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; color:var(--muted); font-size:12px;">
+        <span>校园易租 · 校园闲置物品按天租借平台</span>
+        <span>演示数据全部本地生成，不涉及真实资金</span>
+    </div>
+</footer>
+
+</body>
+</html>

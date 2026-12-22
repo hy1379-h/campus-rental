@@ -1,0 +1,25 @@
+Seed photos in this folder are used for the campus-rental demo only.
+They come from Unsplash and are covered by the Unsplash License:
+https://unsplash.com/license
+
+Source URLs (all images fetched via images.unsplash.com):
+camera-1.jpg     https://images.unsplash.com/photo-1495707902641-75cac588d2e9
+camera-2.jpg     https://images.unsplash.com/photo-1502920917128-1aa500764cbd
+camera-3.jpg     https://images.unsplash.com/photo-1516035069371-29a1b244cc32
+camera-4.jpg     https://images.unsplash.com/photo-1519638831568-d9897f54ed69
+drone-1.jpg      https://images.unsplash.com/photo-1473968512647-3e447244af8f
+drone-2.jpg      https://images.unsplash.com/photo-1508614589041-895b88991e3e
+tent-1.jpg       https://images.unsplash.com/photo-1487730116645-74489c95b41b
+tent-2.jpg       https://images.unsplash.com/photo-1504280390367-361c6d9f38f4
+tent-3.jpg       https://images.unsplash.com/photo-1537565266759-34bbc16be345
+suit-1.jpg       https://images.unsplash.com/photo-1592878904946-b3cd8ae243d0
+suit-2.jpg       https://images.unsplash.com/photo-1593032465175-481ac7f401a0
+suit-3.jpg       https://images.unsplash.com/photo-1594938298603-c8148c4dae35
+projector-1.jpg  https://images.unsplash.com/photo-1478720568477-152d9b164e26
+drill-1.jpg      https://images.unsplash.com/photo-1504148455328-c376907d081c
+guitar-1.jpg     https://images.unsplash.com/photo-1525201548942-d8732f6617a0
+guitar-2.jpg     https://images.unsplash.com/photo-1510915361894-db8b60106cb1
+switch-1.jpg     https://images.unsplash.com/photo-1578303512597-81e6cc155b3e
+luggage-1.jpg    https://images.unsplash.com/photo-1565026057447-bc90a3dceb87
+table-1.jpg      https://images.unsplash.com/photo-1519710164239-da123dc03ef4
+login.jpg        assets/login.jpg (same photo as camera-1.jpg)

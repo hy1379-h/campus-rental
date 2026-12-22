@@ -1,0 +1,54 @@
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><c:out value="${pageTitle}"/></title>
+    <link rel="stylesheet" href="${ctx}/assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="wrap">
+        <a class="brand" href="${ctx}/items">
+            <span class="brand-mark">易</span>
+            <span>校园易租<small>闲置物品 · 按天租借</small></span>
+        </a>
+        <nav class="nav">
+            <a href="${ctx}/items" class="${navActive == 'items' ? 'active' : ''}">物品广场</a>
+            <a href="${ctx}/orders" class="${navActive == 'orders' ? 'active' : ''}">我的租借</a>
+            <a href="${ctx}/my-items" class="${navActive == 'my' ? 'active' : ''}">我的物品</a>
+            <a href="${ctx}/wallet" class="${navActive == 'wallet' ? 'active' : ''}">保证金</a>
+            <a href="${ctx}/credit" class="${navActive == 'credit' ? 'active' : ''}">信用中心</a>
+            <c:if test="${me.admin}">
+                <a href="${ctx}/admin/dashboard" class="${navActive == 'admin' ? 'active' : ''}">后台</a>
+            </c:if>
+        </nav>
+        <div class="spacer"></div>
+        <c:if test="${not empty me}">
+            <div class="userchip">
+                <div class="avatar">${me.initial}</div>
+                <div>
+                    <div class="uname">${me.realName}</div>
+                    <div class="ucr">信用 ${me.creditScore} · ${me.creditLevel}</div>
+                </div>
+            </div>
+            <a class="btn btn-sm" href="${ctx}/logout">退出</a>
+        </c:if>
+    </div>
+</header>
+
+<main class="wrap page">
+    <c:if test="${not empty sessionScope.flashSuccess}">
+        <div class="flash flash-success"><c:out value="${sessionScope.flashSuccess}"/></div>
+        <c:remove var="flashSuccess" scope="session"/>
+    </c:if>
+    <c:if test="${not empty sessionScope.flashError}">
+        <div class="flash flash-error"><c:out value="${sessionScope.flashError}"/></div>
+        <c:remove var="flashError" scope="session"/>
+    </c:if>
+    <c:if test="${not empty sessionScope.flashWarn}">
+        <div class="flash flash-warn"><c:out value="${sessionScope.flashWarn}"/></div>
+        <c:remove var="flashWarn" scope="session"/>
+    </c:if>

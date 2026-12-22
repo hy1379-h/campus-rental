@@ -1,0 +1,9 @@
+﻿# build output
+target/
+# local runtime data (DB, uploads, generated 3D models)
+data/
+# IDE
+.idea/
+# logs / misc
+*.log
+cp.txt
