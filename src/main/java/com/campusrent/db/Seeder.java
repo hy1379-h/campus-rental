@@ -39,9 +39,9 @@ public final class Seeder {
         long admin = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
                 + "VALUES(?,?,?,?,?,?,?)", "admin", pwd, "林舟（管理员）", "-", "ADMIN", 100, ts(120));
         long zhangwei = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "zhangwei", pwd, "张三", "2023110100001", "STUDENT", 96, ts(90));
+                + "VALUES(?,?,?,?,?,?,?)", "zhangsan", pwd, "张三", "2023110100001", "STUDENT", 96, ts(90));
         long lina = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "lina", pwd, "李四", "2023110200002", "STUDENT", 88, ts(25));
+                + "VALUES(?,?,?,?,?,?,?)", "lisi", pwd, "李四", "2023110200002", "STUDENT", 88, ts(25));
         long wanghao = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
                 + "VALUES(?,?,?,?,?,?,?)", "wanghao", pwd, "王浩", "2022220100003", "STUDENT", 100, ts(100));
         long chenjing = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
