@@ -39,26 +39,26 @@ public final class Seeder {
         long admin = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
                 + "VALUES(?,?,?,?,?,?,?)", "admin", pwd, "林舟（管理员）", "-", "ADMIN", 100, ts(120));
         long zhangwei = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "zhangwei", pwd, "张晓伟", "20230101", "STUDENT", 96, ts(90));
+                + "VALUES(?,?,?,?,?,?,?)", "zhangwei", pwd, "张三", "2023110100001", "STUDENT", 96, ts(90));
         long lina = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "lina", pwd, "李娜", "20230102", "STUDENT", 88, ts(25));
+                + "VALUES(?,?,?,?,?,?,?)", "lina", pwd, "李四", "2023110200002", "STUDENT", 88, ts(25));
         long wanghao = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "wanghao", pwd, "王浩", "20220203", "STUDENT", 100, ts(100));
+                + "VALUES(?,?,?,?,?,?,?)", "wanghao", pwd, "王浩", "2022220100003", "STUDENT", 100, ts(100));
         long chenjing = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "chenjing", pwd, "陈静", "20210405", "STUDENT", 72, ts(10));
+                + "VALUES(?,?,?,?,?,?,?)", "chenjing", pwd, "陈静", "2021110100004", "STUDENT", 72, ts(10));
 
         long zhaomin = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "zhaomin", pwd, "赵敏", "20230105", "STUDENT", 78, ts(20));
+                + "VALUES(?,?,?,?,?,?,?)", "zhaomin", pwd, "赵敏", "2023110300005", "STUDENT", 78, ts(20));
         long sunyue = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "sunyue", pwd, "孙悦", "20220306", "STUDENT", 82, ts(40));
+                + "VALUES(?,?,?,?,?,?,?)", "sunyue", pwd, "孙悦", "2022220200006", "STUDENT", 82, ts(40));
         long zhoutao = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "zhoutao", pwd, "周涛", "20210407", "STUDENT", 70, ts(3));
+                + "VALUES(?,?,?,?,?,?,?)", "zhoutao", pwd, "周涛", "2021110200007", "STUDENT", 70, ts(3));
         long wudi = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "wudi", pwd, "吴迪", "20230108", "STUDENT", 65, ts(2));
+                + "VALUES(?,?,?,?,?,?,?)", "wudi", pwd, "吴迪", "2023110400008", "STUDENT", 65, ts(2));
         long fenglei = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "fenglei", pwd, "冯磊", "20220209", "STUDENT", 91, ts(50));
+                + "VALUES(?,?,?,?,?,?,?)", "fenglei", pwd, "冯磊", "2022220300009", "STUDENT", 91, ts(50));
         long hejing = Db.insert("INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
-                + "VALUES(?,?,?,?,?,?,?)", "hejing", pwd, "何静", "20210410", "STUDENT", 100, ts(15));
+                + "VALUES(?,?,?,?,?,?,?)", "hejing", pwd, "何静", "2021110300010", "STUDENT", 100, ts(15));
 
         long camera = item(wanghao, "索尼 A7M3 微单 + 24-70 镜头", "摄影器材",
                 "毕业照、社团活动拍摄都能用。机身有轻微使用痕迹，功能完好，配两块电池和 64G 卡。",

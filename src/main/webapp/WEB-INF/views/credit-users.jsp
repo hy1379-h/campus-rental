@@ -21,7 +21,7 @@
 
     <form method="get" action="${ctx}/credit" class="filters" style="margin:0 0 12px;">
         <div class="filter-search" style="flex:1;">
-            <input type="text" name="q" value="${keyword}" placeholder="输入姓名、学号或账号，例如「李」或 20230102">
+            <input type="text" name="q" value="${keyword}" placeholder="输入姓名、学号或账号，例如「张」或 2023110100001">
             <c:if test="${not empty letter}">
                 <input type="hidden" name="letter" value="${letter}">
             </c:if>
