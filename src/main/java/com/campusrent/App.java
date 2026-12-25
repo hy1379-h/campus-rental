@@ -42,7 +42,7 @@ public class App {
         System.out.println("=====================================================");
         System.out.println("  校园易租 已启动");
         System.out.println("  http://127.0.0.1:" + port + "/");
-        System.out.println("  演示账号：zhangwei / 123456   （管理员 admin / 123456）");
+        System.out.println("  学生账号请自行注册；测试与管理员账号见项目说明文档");
         System.out.println("  按 Ctrl+C 停止");
         System.out.println("=====================================================");
         tomcat.getServer().await();
