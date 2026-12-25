@@ -10,6 +10,7 @@ import com.campusrent.repo.OrderRepo;
 import com.campusrent.repo.PhotoRepo;
 import com.campusrent.service.BookingService;
 import com.campusrent.service.StatsService;
+import com.campusrent.util.Audit;
 import com.campusrent.util.Csv;
 import com.campusrent.util.Dates;
 import com.campusrent.util.Web;
@@ -81,6 +82,7 @@ public class AdminServlet extends HttpServlet {
                 }
                 Csv.write(resp, "deposit-accounts-" + Dates.today() + ".csv",
                         new String[]{"姓名", "账号", "可用余额", "冻结中", "累计入账", "累计支出"}, rows);
+                Audit.log(req, "ADMIN_EXPORT", "DEPOSIT_ACCOUNT", null, "导出保证金账户 " + rows.size() + " 条");
             } else {
                 Map<Long, String> names = new HashMap<Long, String>();
                 List<String[]> rows = new ArrayList<String[]>();
@@ -99,6 +101,7 @@ public class AdminServlet extends HttpServlet {
                 }
                 Csv.write(resp, "deposit-txns-" + Dates.today() + ".csv",
                         new String[]{"流水号", "用户", "类型", "金额(元)", "关联订单", "说明", "时间"}, rows);
+                Audit.log(req, "ADMIN_EXPORT", "DEPOSIT_TXN", null, "导出保证金流水 " + rows.size() + " 条");
             }
         } catch (Exception ex) {
             resp.sendError(500, "导出失败");
@@ -128,6 +131,8 @@ public class AdminServlet extends HttpServlet {
                 long disputeId = Web.longParam(req, "disputeId", 0);
                 boolean uphold = "uphold".equals(Web.param(req, "decision"));
                 BookingService.resolveDispute(disputeId, me.getId(), uphold, Web.param(req, "note"));
+                Audit.log(req, "ADMIN_DISPUTE_RESOLVE", "DISPUTE", disputeId,
+                        (uphold ? "判定申诉成立" : "驳回申诉") + "，备注：" + Web.param(req, "note"));
                 Web.flash(req.getSession(), "success",
                         uphold ? "已判定申诉成立，订单取消并全额退还押金。" : "已驳回申诉，订单继续履约。");
             } else {
@@ -135,6 +140,9 @@ public class AdminServlet extends HttpServlet {
                 boolean approve = "approve".equals(Web.param(req, "decision"));
                 BookingService.resolveClaim(claimId, me.getId(), approve,
                         Web.param(req, "note"), Web.param(req, "method"));
+                Audit.log(req, "ADMIN_CLAIM_RESOLVE", "CLAIM", claimId,
+                        (approve ? "裁定赔付" : "驳回理赔") + "，方式：" + Web.param(req, "method")
+                                + "，备注：" + Web.param(req, "note"));
                 Web.flash(req.getSession(), "success",
                         approve ? "已裁定赔付，押金已结算，差额已转追偿。" : "已驳回理赔，押金全额退还。");
             }

@@ -8,6 +8,7 @@ import com.campusrent.repo.ItemRepo;
 import com.campusrent.repo.OrderRepo;
 import com.campusrent.repo.PhotoRepo;
 import com.campusrent.service.BookingService;
+import com.campusrent.util.Audit;
 import com.campusrent.util.Dates;
 import com.campusrent.util.Dicts;
 import com.campusrent.util.Web;
@@ -121,6 +122,8 @@ public class OrderServlet extends HttpServlet {
         LocalDate end = Dates.parse(Web.param(req, "end"));
         try {
             long orderId = BookingService.create(Web.uid(req), itemId, start, end);
+            Audit.log(req, "ORDER_CREATE", "ORDER", orderId,
+                    "物品 #" + itemId + "，租期 " + start + " 至 " + end);
             Web.flash(req.getSession(), "success", "下单成功，已为你锁住档期，等待主人确认。");
             Web.redirect(req, resp, "/order?id=" + orderId);
         } catch (BookingService.BizException ex) {
@@ -136,12 +139,15 @@ public class OrderServlet extends HttpServlet {
         try {
             if ("confirm".equals(action)) {
                 BookingService.confirm(id, uid);
+                Audit.log(req, "ORDER_CONFIRM", "ORDER", id, "确认出租");
                 Web.flash(req.getSession(), "success", "已确认出租，请等待租客取件。");
             } else if ("reject".equals(action)) {
                 BookingService.reject(id, uid, Web.param(req, "reason"));
+                Audit.log(req, "ORDER_REJECT", "ORDER", id, "拒绝申请，原因：" + Web.param(req, "reason"));
                 Web.flash(req.getSession(), "warn", "已拒绝该租借申请，档期已释放。");
             } else if ("cancel".equals(action)) {
                 BookingService.cancelByRenter(id, uid);
+                Audit.log(req, "ORDER_CANCEL", "ORDER", id, "租客取消订单");
                 Web.flash(req.getSession(), "warn", "已取消租借。");
                 Web.redirect(req, resp, "/orders");
                 return;
@@ -149,12 +155,15 @@ public class OrderServlet extends HttpServlet {
                 String[] acc = req.getParameterValues("acc");
                 List<String> names = acc == null ? Collections.<String>emptyList() : Arrays.asList(acc);
                 BookingService.pickup(id, uid, names);
+                Audit.log(req, "ORDER_PICKUP", "ORDER", id, "取件交接，确认配件 " + names.size() + " 件");
                 Web.flash(req.getSession(), "success", "取件完成，已生成交接记录。");
             } else if ("return".equals(action)) {
                 BookingService.returnItem(id, uid);
+                Audit.log(req, "ORDER_RETURN", "ORDER", id, "租客发起归还");
                 Web.flash(req.getSession(), "success", "已发起归还，等待主人验收。");
             } else if ("accept".equals(action)) {
                 BookingService.accept(id, uid);
+                Audit.log(req, "ORDER_ACCEPT", "ORDER", id, "主人验收通过，订单完成");
                 Web.flash(req.getSession(), "success", "验收通过，押金已退还，订单完成。");
             } else {
                 Web.flash(req.getSession(), "error", "未知操作");
@@ -170,6 +179,9 @@ public class OrderServlet extends HttpServlet {
         int amount = Dicts.toCents(Web.param(req, "amount"));
         try {
             BookingService.raiseClaim(id, Web.uid(req), Web.param(req, "type"), amount, Web.param(req, "reason"));
+            Audit.log(req, "ORDER_CLAIM", "ORDER", id,
+                    "发起理赔，类型：" + Web.param(req, "type") + "，金额：" + Dicts.yuan(Math.max(0, amount))
+                            + "，原因：" + Web.param(req, "reason"));
             Web.flash(req.getSession(), "warn", "已发起理赔，等待管理员仲裁。");
         } catch (BookingService.BizException ex) {
             Web.flash(req.getSession(), "error", ex.getMessage());
@@ -186,6 +198,7 @@ public class OrderServlet extends HttpServlet {
         long id = Web.longParam(req, "id", 0);
         try {
             BookingService.raiseDispute(id, Web.uid(req), Web.param(req, "reason"), Web.param(req, "evidence"));
+            Audit.log(req, "ORDER_DISPUTE", "ORDER", id, "发起申诉：" + Web.param(req, "reason"));
             Web.flash(req.getSession(), "warn", "申诉已提交，管理员会尽快仲裁。仲裁期间订单暂停流转。");
         } catch (BookingService.BizException ex) {
             Web.flash(req.getSession(), "error", ex.getMessage());
@@ -198,6 +211,8 @@ public class OrderServlet extends HttpServlet {
         long debtId = Web.longParam(req, "debtId", 0);
         try {
             BookingService.payDebt(debtId, Web.uid(req), Web.param(req, "txn"));
+            Audit.log(req, "ORDER_DEBT", "ORDER", id,
+                    "补缴欠款 #" + debtId + "，流水：" + Web.param(req, "txn"));
             Web.flash(req.getSession(), "success", "追偿款已登记，欠款结清。");
         } catch (BookingService.BizException ex) {
             Web.flash(req.getSession(), "error", ex.getMessage());
@@ -210,6 +225,7 @@ public class OrderServlet extends HttpServlet {
         int rating = Web.intParam(req, "rating", 5);
         try {
             BookingService.review(id, Web.uid(req), rating, Web.param(req, "comment"));
+            Audit.log(req, "ORDER_REVIEW", "ORDER", id, "提交评价，评分 " + rating + " 星");
             Web.flash(req.getSession(), "success", "评价已提交，谢谢反馈。");
         } catch (BookingService.BizException ex) {
             Web.flash(req.getSession(), "error", ex.getMessage());

@@ -9,10 +9,11 @@
         <h1 style="margin:0; font-size:21px;">运营看板</h1>
         <p class="muted tiny" style="margin:2px 0 0;">物品供给、成交、押金在管、争议情况一屏看完。</p>
     </div>
-    <div style="display:flex; gap:8px;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <a class="btn btn-sm" href="${ctx}/admin/export">导出流水 CSV</a>
         <a class="btn btn-sm" href="${ctx}/admin/export?type=accounts">导出账户 CSV</a>
         <a class="btn btn-sm" href="${ctx}/admin/claims">理赔仲裁 →</a>
+        <a class="btn btn-sm" href="${ctx}/admin/logs">操作日志 →</a>
     </div>
 </div>
 

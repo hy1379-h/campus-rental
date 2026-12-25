@@ -2,6 +2,7 @@ package com.campusrent.web;
 
 import com.campusrent.model.User;
 import com.campusrent.repo.UserRepo;
+import com.campusrent.util.Audit;
 import com.campusrent.util.Web;
 import java.io.IOException;
 import javax.servlet.ServletException;
@@ -29,6 +30,7 @@ public class LoginServlet extends HttpServlet {
         String password = Web.param(req, "password");
         User user = UserRepo.authenticate(username, password);
         if (user == null) {
+            Audit.log((User) null, req, "LOGIN_FAIL", "USER", null, "登录失败，账号：" + username);
             req.setAttribute("error", "账号或口令不正确，请重试");
             req.setAttribute("username", username);
             Web.forward(req, resp, "/WEB-INF/views/login.jsp");
@@ -37,6 +39,7 @@ public class LoginServlet extends HttpServlet {
         HttpSession session = req.getSession(true);
         session.setAttribute("currentUser", user);
         session.setMaxInactiveInterval(60 * 60 * 4);
+        Audit.log(user, req, "LOGIN", "USER", user.getId(), "登录成功");
         Web.redirect(req, resp, "/items");
     }
 }

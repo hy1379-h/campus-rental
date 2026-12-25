@@ -22,6 +22,12 @@ public final class ItemPhotoRepo {
         return (int) Db.count("SELECT COUNT(*) FROM item_photos WHERE item_id = ?", itemId);
     }
 
+    public static List<ItemPhoto> byItemAndSlot(long itemId, int sortNo) {
+        return Db.query("SELECT * FROM item_photos WHERE item_id = ? AND sort_no = ? ORDER BY id",
+                rs -> new ItemPhoto(Db.lng(rs, "id"), Db.lng(rs, "item_id"),
+                        Db.str(rs, "file_name"), Db.intVal(rs, "sort_no")), itemId, sortNo);
+    }
+
     public static long insert(long itemId, String fileName, int sortNo) {
         return Db.insert("INSERT INTO item_photos(item_id, file_name, sort_no, created_at) VALUES(?,?,?,?)",
                 itemId, fileName, sortNo, Dates.now());

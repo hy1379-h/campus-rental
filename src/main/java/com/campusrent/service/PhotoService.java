@@ -2,6 +2,7 @@ package com.campusrent.service;
 
 import com.campusrent.db.Db;
 import com.campusrent.model.OrderPhoto;
+import com.campusrent.model.ItemPhoto;
 import com.campusrent.repo.ItemPhotoRepo;
 import com.campusrent.repo.PhotoRepo;
 import com.campusrent.util.Dates;
@@ -110,6 +111,56 @@ public final class PhotoService {
         File dir = new File(new File(uploadDir(), "items"), String.valueOf(itemId));
         String fileName = writePair(image, dir, prefix);
         return ItemPhotoRepo.insert(itemId, fileName, sortNo);
+    }
+
+    /** 编辑物品时替换某个角度的照片：新图写入成功后删除旧记录与旧文件。 */
+    public static long replaceItemPhoto(long itemId, Part part, int sortNo) {
+        if (part == null || part.getSize() <= 0) {
+            return 0L;
+        }
+        List<ItemPhoto> old = ItemPhotoRepo.byItemAndSlot(itemId, sortNo);
+        if (old.isEmpty()) {
+            return saveItemPhoto(itemId, part, sortNo);
+        }
+        if (part.getSize() > MAX_SIZE) {
+            throw new BookingService.BizException("单张照片不能超过 5MB");
+        }
+        String ext = extension(part.getSubmittedFileName());
+        if (!ALLOWED_EXT.contains(ext)) {
+            throw new BookingService.BizException("只支持 jpg / png / webp 格式");
+        }
+        BufferedImage image;
+        try (InputStream in = part.getInputStream()) {
+            image = ImageUtil.decode(in);
+        } catch (Exception ex) {
+            image = null;
+        }
+        if (image == null) {
+            throw new BookingService.BizException("图片无法解析，请换一张试试");
+        }
+        String prefix = "item-" + UUID.randomUUID().toString().replace("-", "");
+        File dir = new File(new File(uploadDir(), "items"), String.valueOf(itemId));
+        String fileName = writePair(image, dir, prefix);
+        long newId = ItemPhotoRepo.insert(itemId, fileName, sortNo);
+        for (ItemPhoto o : old) {
+            ItemPhotoRepo.delete(o.getId(), itemId);
+            deleteItemPhotoFiles(itemId, o.getFileName());
+        }
+        return newId;
+    }
+
+    public static void deleteItemPhotoFiles(long itemId, String fileName) {
+        try {
+            File full = resolveItemPhoto(itemId, fileName, false);
+            if (full != null && full.isFile()) {
+                full.delete();
+            }
+            File thumb = resolveItemPhoto(itemId, fileName, true);
+            if (thumb != null && thumb.isFile()) {
+                thumb.delete();
+            }
+        } catch (Exception ignore) {
+        }
     }
 
     public static File resolveItemPhoto(long itemId, String fileName, boolean thumb) {

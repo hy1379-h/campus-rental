@@ -37,6 +37,18 @@
         <servlet-class>com.campusrent.web.LogoutServlet</servlet-class>
     </servlet>
     <servlet>
+        <servlet-name>RegisterServlet</servlet-name>
+        <servlet-class>com.campusrent.web.RegisterServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>ProfileServlet</servlet-name>
+        <servlet-class>com.campusrent.web.ProfileServlet</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>AuditServlet</servlet-name>
+        <servlet-class>com.campusrent.web.AuditServlet</servlet-class>
+    </servlet>
+    <servlet>
         <servlet-name>ItemServlet</servlet-name>
         <servlet-class>com.campusrent.web.ItemServlet</servlet-class>
         <multipart-config>
@@ -107,6 +119,26 @@
     <servlet-mapping>
         <servlet-name>LogoutServlet</servlet-name>
         <url-pattern>/logout</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>RegisterServlet</servlet-name>
+        <url-pattern>/register</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>ProfileServlet</servlet-name>
+        <url-pattern>/profile</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>ProfileServlet</servlet-name>
+        <url-pattern>/profile/password</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>AuditServlet</servlet-name>
+        <url-pattern>/admin/logs</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>AuditServlet</servlet-name>
+        <url-pattern>/admin/logs/export</url-pattern>
     </servlet-mapping>
 
     <servlet-mapping>

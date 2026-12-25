@@ -9,6 +9,7 @@ import com.campusrent.repo.OrderRepo;
 import com.campusrent.service.BookingService;
 import com.campusrent.service.Model3dService;
 import com.campusrent.service.PhotoService;
+import com.campusrent.util.Audit;
 import com.campusrent.util.Dates;
 import com.campusrent.util.Dicts;
 import com.campusrent.util.Web;
@@ -16,10 +17,12 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.URLEncoder;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
@@ -60,8 +63,7 @@ public class ItemServlet extends HttpServlet {
         } else if ("/item".equals(path)) {
             detail(req, resp);
         } else if ("/publish".equals(path)) {
-            req.setAttribute("categories", Dicts.CATEGORIES);
-            Web.forward(req, resp, "/WEB-INF/views/publish.jsp");
+            publishForm(req, resp);
         } else if ("/my-items".equals(path)) {
             mine(req, resp);
         } else if ("/item/photo".equals(path)) {
@@ -114,7 +116,22 @@ public class ItemServlet extends HttpServlet {
             from = to;
             to = t;
         }
-        List<Item> items = ItemRepo.search(category, keyword, from, to);
+        String sort = Web.param(req, "sort");
+        if (!"newest".equals(sort) && !"hot".equals(sort) && !"price_asc".equals(sort)
+                && !"price_desc".equals(sort) && !"deposit_asc".equals(sort) && !"rating".equals(sort)) {
+            sort = "hot";
+        }
+        final int pageSize = 9;
+        long total = ItemRepo.countSearch(category, keyword, from, to);
+        int pages = (int) Math.max(1L, (total + pageSize - 1) / pageSize);
+        int pageNo = Web.intParam(req, "page", 1);
+        if (pageNo < 1) {
+            pageNo = 1;
+        }
+        if (pageNo > pages) {
+            pageNo = pages;
+        }
+        List<Item> items = ItemRepo.search(category, keyword, from, to, sort, pageSize, (pageNo - 1) * pageSize);
         req.setAttribute("items", items);
 
         User viewer = Web.currentUser(req);
@@ -150,8 +167,33 @@ public class ItemServlet extends HttpServlet {
         req.setAttribute("keyword", keyword);
         req.setAttribute("from", from == null ? "" : Dates.format(from));
         req.setAttribute("to", to == null ? "" : Dates.format(to));
-        req.setAttribute("totalOnShelf", items.size());
+        req.setAttribute("sort", sort);
+        req.setAttribute("pageNo", pageNo);
+        req.setAttribute("pages", pages);
+        req.setAttribute("totalOnShelf", total);
+        req.setAttribute("query", listQuery(category, keyword,
+                from == null ? "" : Dates.format(from), to == null ? "" : Dates.format(to), sort));
         Web.forward(req, resp, "/WEB-INF/views/items.jsp");
+    }
+
+    private String listQuery(String category, String keyword, String from, String to, String sort) {
+        StringBuilder sb = new StringBuilder();
+        appendQuery(sb, "category", category);
+        appendQuery(sb, "keyword", keyword);
+        appendQuery(sb, "from", from);
+        appendQuery(sb, "to", to);
+        appendQuery(sb, "sort", sort);
+        return sb.toString();
+    }
+
+    private void appendQuery(StringBuilder sb, String key, String value) {
+        if (value == null || value.isEmpty()) {
+            return;
+        }
+        try {
+            sb.append(key).append('=').append(URLEncoder.encode(value, "UTF-8")).append('&');
+        } catch (Exception ignore) {
+        }
     }
 
     private void detail(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -253,8 +295,126 @@ public class ItemServlet extends HttpServlet {
         Web.forward(req, resp, "/WEB-INF/views/my-items.jsp");
     }
 
+    private boolean isEditable(Item item) {
+        return item != null && !"DELETED".equals(item.getStatus())
+                && ("ON_SHELF".equals(item.getStatus()) || "OFF_SHELF".equals(item.getStatus()));
+    }
+
+    private Item loadEditableItem(HttpServletRequest req, HttpServletResponse resp, long editId) throws IOException {
+        Item item = ItemRepo.findById(editId);
+        if (item == null || item.getOwnerId() != Web.uid(req) || !isEditable(item)) {
+            String msg = "无权编辑该物品，或当前状态不可编辑（有进行中/审核中订单时请先完成订单）。";
+            Web.flash(req.getSession(), "error", msg);
+            Web.redirect(req, resp, "/my-items");
+            return null;
+        }
+        return item;
+    }
+
+    private String plain(int cents) {
+        return String.format(Locale.ROOT, "%.2f", cents / 100.0);
+    }
+
+    private Map<String, ItemPhoto> existingPhotos(long itemId) {
+        Map<String, ItemPhoto> map = new LinkedHashMap<String, ItemPhoto>();
+        for (ItemPhoto ph : ItemPhotoRepo.byItem(itemId)) {
+            String key = String.valueOf(ph.getSortNo());
+            if (ph.getSortNo() >= 0 && ph.getSortNo() < 8 && !map.containsKey(key)) {
+                map.put(key, ph);
+            }
+        }
+        return map;
+    }
+
+    private Map<String, String> formOf(Item item) {
+        Map<String, String> f = new LinkedHashMap<String, String>();
+        f.put("title", item.getTitle());
+        f.put("category", item.getCategory());
+        f.put("price", plain(item.getPricePerDayCents()));
+        f.put("deposit", plain(item.getDepositCents()));
+        f.put("value", plain(item.getValueCents()));
+        f.put("purchase", item.getRawPurchaseCents() > 0 ? plain(item.getRawPurchaseCents()) : "");
+        f.put("purchasedAt", item.getPurchasedAt());
+        f.put("maintain", plain(item.getMaintainCents()));
+        f.put("advanceDays", String.valueOf(item.getAdvanceDays()));
+        f.put("minDays", String.valueOf(item.getMinDays()));
+        f.put("maxDays", String.valueOf(item.getMaxDays()));
+        f.put("description", item.getDescription());
+        f.put("flaws", item.getFlawsNote());
+        StringBuilder acc = new StringBuilder();
+        for (Map<String, Object> a : ItemRepo.accessories(item.getId())) {
+            if (acc.length() > 0) {
+                acc.append('\n');
+            }
+            acc.append(a.get("name"));
+            int penalty = ((Number) a.get("penaltyCents")).intValue();
+            if (penalty > 0) {
+                acc.append('|').append(plain(penalty));
+            }
+        }
+        f.put("accessories", acc.toString());
+        return f;
+    }
+
+    private Map<String, String> formOf(HttpServletRequest req) {
+        Map<String, String> f = new LinkedHashMap<String, String>();
+        for (String key : new String[]{"title", "category", "price", "deposit", "value", "purchase",
+                "purchasedAt", "maintain", "advanceDays", "minDays", "maxDays",
+                "description", "flaws", "accessories"}) {
+            f.put(key, Web.param(req, key));
+        }
+        return f;
+    }
+
+    private void forwardPublishError(HttpServletRequest req, HttpServletResponse resp,
+                                     String error, long editId, boolean want3d) throws ServletException, IOException {
+        req.setAttribute("categories", Dicts.CATEGORIES);
+        req.setAttribute("error", error);
+        req.setAttribute("editing", editId > 0);
+        req.setAttribute("want3d", want3d);
+        req.setAttribute("f", formOf(req));
+        if (editId > 0) {
+            req.setAttribute("editItem", ItemRepo.findById(editId));
+            req.setAttribute("existingPhotos", existingPhotos(editId));
+        }
+        Web.forward(req, resp, "/WEB-INF/views/publish.jsp");
+    }
+
+    private void publishForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        req.setAttribute("categories", Dicts.CATEGORIES);
+        long editId = Web.longParam(req, "id", 0);
+        if (editId > 0) {
+            Item item = loadEditableItem(req, resp, editId);
+            if (item == null) {
+                return;
+            }
+            req.setAttribute("editing", true);
+            req.setAttribute("editItem", item);
+            req.setAttribute("f", formOf(item));
+            req.setAttribute("existingPhotos", existingPhotos(item.getId()));
+            req.setAttribute("want3d", false);
+        } else {
+            Map<String, String> f = new LinkedHashMap<String, String>();
+            f.put("advanceDays", "30");
+            f.put("minDays", "1");
+            f.put("maxDays", "30");
+            req.setAttribute("f", f);
+            req.setAttribute("editing", false);
+            req.setAttribute("want3d", true);
+        }
+        Web.forward(req, resp, "/WEB-INF/views/publish.jsp");
+    }
+
     private void publish(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         long uid = Web.uid(req);
+        long editId = Web.longParam(req, "id", 0);
+        Item existing = null;
+        if (editId > 0) {
+            existing = loadEditableItem(req, resp, editId);
+            if (existing == null) {
+                return;
+            }
+        }
         String title = Web.param(req, "title");
         String category = Web.param(req, "category");
         String description = Web.param(req, "description");
@@ -301,26 +461,36 @@ public class ItemServlet extends HttpServlet {
             error = "租期范围不合理（最少 1 天，最长不超过 365 天）";
         }
         if (error != null) {
-            req.setAttribute("error", error);
-            req.setAttribute("categories", Dicts.CATEGORIES);
-            Web.forward(req, resp, "/WEB-INF/views/publish.jsp");
+            forwardPublishError(req, resp, error, editId, want3d);
             return;
         }
         if (emoji.isEmpty()) {
-            emoji = "📦";
+            emoji = existing != null ? existing.getCoverEmoji() : "📦";
         }
         if (color.isEmpty()) {
-            color = "#5b5bd6";
+            color = existing != null ? existing.getCoverColor() : "#5b5bd6";
         }
         if (description.length() > 500) {
             description = description.substring(0, 500);
         }
 
-        Item item = new Item(0, uid, title, category, description, value, deposit, price,
-                minDays, maxDays, advanceDays, emoji, color, "ON_SHELF", 0, 0, 0,
-                flaws.length() > 300 ? flaws.substring(0, 300) : flaws,
-                purchase, purchasedAt, maintain);
-        long itemId = ItemRepo.insert(item);
+        String flawsNote = flaws.length() > 300 ? flaws.substring(0, 300) : flaws;
+        Item item;
+        long itemId;
+        int replacedPhotos = 0;
+        if (existing != null) {
+            item = new Item(existing.getId(), uid, title, category, description, value, deposit, price,
+                    minDays, maxDays, advanceDays, emoji, color, existing.getStatus(),
+                    existing.getRentCount(), existing.getRatingSum(), existing.getRatingCount(),
+                    flawsNote, purchase, purchasedAt, maintain);
+            ItemRepo.update(item);
+            itemId = existing.getId();
+        } else {
+            item = new Item(0, uid, title, category, description, value, deposit, price,
+                    minDays, maxDays, advanceDays, emoji, color, "ON_SHELF", 0, 0, 0,
+                    flawsNote, purchase, purchasedAt, maintain);
+            itemId = ItemRepo.insert(item);
+        }
 
         String photoWarning = null;
         String contentType = req.getContentType();
@@ -333,7 +503,12 @@ public class ItemServlet extends HttpServlet {
                         continue;
                     }
                     try {
-                        PhotoService.saveItemPhoto(itemId, part, slot);
+                        if (existing != null) {
+                            PhotoService.replaceItemPhoto(itemId, part, slot);
+                        } else {
+                            PhotoService.saveItemPhoto(itemId, part, slot);
+                        }
+                        replacedPhotos++;
                     } catch (BookingService.BizException ex) {
                         warnings.add(ANGLE_LABELS[slot] + "：" + ex.getMessage());
                     }
@@ -352,14 +527,31 @@ public class ItemServlet extends HttpServlet {
                 photoWarning = sb.toString();
             }
         }
-        if (ItemPhotoRepo.count(itemId) <= 0) {
-            com.campusrent.db.Db.update("DELETE FROM items WHERE id = ?", itemId);
+        boolean hasFront = false;
+        for (ItemPhoto ph : ItemPhotoRepo.byItem(itemId)) {
+            if (ph.getSortNo() == 0) {
+                hasFront = true;
+                break;
+            }
+        }
+        if (!hasFront) {
+            if (existing == null) {
+                com.campusrent.db.Db.update("DELETE FROM items WHERE id = ?", itemId);
+            }
             String reason = photoWarning == null ? "没有收到实拍照片" : "照片上传失败：" + photoWarning;
-            Web.flash(req.getSession(), "error", reason + "。发布未完成，请重新选择照片后再发布（至少上传 ①正面；多视角 3D 需要 ①正面 ②背面 ③左侧 ④右侧 四张齐全）。");
-            Web.redirect(req, resp, "/publish");
+            if (existing == null) {
+                Web.flash(req.getSession(), "error", reason + "。发布未完成，请重新选择照片后再发布（至少上传 ①正面；多视角 3D 需要 ①正面 ②背面 ③左侧 ④右侧 四张齐全）。");
+                Web.redirect(req, resp, "/publish");
+            } else {
+                Web.flash(req.getSession(), "error", reason + "。至少需要保留/上传 ①正面 照片，修改未完成。");
+                Web.redirect(req, resp, "/publish?id=" + itemId);
+            }
             return;
         }
 
+        if (existing != null) {
+            com.campusrent.db.Db.update("DELETE FROM item_accessories WHERE item_id = ?", itemId);
+        }
         String raw = Web.param(req, "accessories");
         if (!raw.isEmpty()) {
             for (String line : raw.split("\\r?\\n")) {
@@ -377,15 +569,36 @@ public class ItemServlet extends HttpServlet {
         int photoCount = ItemPhotoRepo.count(itemId);
         boolean started3d = false;
         if (want3d) {
-            started3d = Model3dService.start(ItemRepo.findById(itemId));
+            if (existing != null && Model3dService.isRunning(itemId)) {
+                started3d = true;
+            } else {
+                started3d = Model3dService.start(ItemRepo.findById(itemId));
+            }
         }
-        String msg = "发布成功！「" + title + "」已上架，等待第一位租客。"
-                + (photoWarning == null ? "" : "（部分照片未上传：" + photoWarning + "）");
-        if (want3d) {
-            msg += started3d ? " 3D 模型正在后台重建（①→④ 四个角度齐全时优先多视角 AI 重建，缺角度则用正面单图；失败自动回退），完成后页面会自动刷新。"
-                    : " 3D 模型未启动，可在物品页重试。";
+        if (existing != null) {
+            String msg = "修改已保存！「" + title + "」的资料已更新。"
+                    + (replacedPhotos > 0 ? "已替换 " + replacedPhotos + " 个角度的照片。" : "未更换照片。")
+                    + (photoWarning == null ? "" : "（部分照片未上传：" + photoWarning + "）");
+            if (want3d) {
+                msg += started3d ? " 3D 模型正在后台重建，完成后页面会自动刷新。"
+                        : " 3D 模型未启动，可在物品页重试。";
+            }
+            Audit.log(req, "ITEM_UPDATE", "ITEM", itemId,
+                    "编辑物品「" + title + "」，替换照片 " + replacedPhotos + " 张"
+                            + (want3d ? "，发起 3D 重建" : ""));
+            Web.flash(req.getSession(), "success", msg);
+        } else {
+            String msg = "发布成功！「" + title + "」已上架，等待第一位租客。"
+                    + (photoWarning == null ? "" : "（部分照片未上传：" + photoWarning + "）");
+            if (want3d) {
+                msg += started3d ? " 3D 模型正在后台重建（①→④ 四个角度齐全时优先多视角 AI 重建，缺角度则用正面单图；失败自动回退），完成后页面会自动刷新。"
+                        : " 3D 模型未启动，可在物品页重试。";
+            }
+            Audit.log(req, "ITEM_CREATE", "ITEM", itemId,
+                    "发布物品「" + title + "」，照片 " + photoCount + " 张"
+                            + (want3d ? "，发起 3D 重建" : ""));
+            Web.flash(req.getSession(), "success", msg);
         }
-        Web.flash(req.getSession(), "success", msg);
         Web.redirect(req, resp, "/item?id=" + itemId);
     }
 
@@ -416,6 +629,7 @@ public class ItemServlet extends HttpServlet {
         }
         boolean started = Model3dService.start(item);
         if (started) {
+            Audit.log(req, "ITEM_3D", "ITEM", id, "发起 3D 重建，照片 " + ItemPhotoRepo.count(id) + " 张");
             Web.flash(req.getSession(), "success", "3D 重建已开始：≥4 个视角优先多视角 AI 重建（失败自动回退轮廓重建），<4 张用第 1 张单图重建；完成后页面会自动刷新。");
         } else {
             Web.flash(req.getSession(), "error", "3D 重建未能启动，请检查本机推理环境或稍后重试。");
@@ -447,6 +661,7 @@ public class ItemServlet extends HttpServlet {
                 model.delete();
             }
         }
+        Audit.log(req, "ITEM_DELETE", "ITEM", id, "删除物品「" + item.getTitle() + "」");
         Web.flash(req.getSession(), "success", "已删除「" + item.getTitle() + "」。已完成的历史订单仍保留，物品不会再出现在广场和「我的物品」中。");
         Web.redirect(req, resp, "/my-items");
     }
@@ -513,6 +728,7 @@ public class ItemServlet extends HttpServlet {
                 return;
             }
             PhotoService.saveItemPhoto(itemId, part, slot);
+            Audit.log(req, "ITEM_PHOTO", "ITEM", itemId, "补传照片到「" + ANGLE_LABELS[slot] + "」");
             Web.flash(req.getSession(), "success", "照片已上传到「" + ANGLE_LABELS[slot] + "」角度，并自动生成缩略图。");
         } catch (Exception ex) {
             Web.flash(req.getSession(), "error", ex.getMessage() == null ? "上传失败" : ex.getMessage());
@@ -555,6 +771,7 @@ public class ItemServlet extends HttpServlet {
         }
         String next = item.isOnShelf() ? "OFF_SHELF" : "ON_SHELF";
         ItemRepo.updateStatus(id, uid, next);
+        Audit.log(req, "ITEM_TOGGLE", "ITEM", id, ("ON_SHELF".equals(next) ? "重新上架" : "下架") + "物品「" + item.getTitle() + "」");
         Web.flash(req.getSession(), "success", item.isOnShelf() ? "已下架" : "已重新上架");
         Web.redirect(req, resp, "/my-items");
     }
@@ -594,6 +811,8 @@ public class ItemServlet extends HttpServlet {
             return;
         }
         ItemRepo.addBlock(id, start, end, "BLOCKED", null, Web.param(req, "note"));
+        Audit.log(req, "ITEM_BLOCK", "ITEM", id,
+                "锁定不可租日期 " + Dates.format(start) + " 至 " + Dates.format(end) + "，备注：" + Web.param(req, "note"));
         Web.flash(req.getSession(), "success", "已锁定 " + Dates.format(start) + " 至 " + Dates.format(end) + " 不可租");
         Web.redirect(req, resp, "/my-items");
     }
@@ -604,6 +823,7 @@ public class ItemServlet extends HttpServlet {
         Item item = ItemRepo.findById(id);
         if (item != null && item.getOwnerId() == Web.uid(req)) {
             ItemRepo.deleteBlock(blockId, id);
+            Audit.log(req, "ITEM_UNBLOCK", "ITEM", id, "解除日期锁定 #" + blockId);
             Web.flash(req.getSession(), "success", "已解除锁定");
         }
         Web.redirect(req, resp, "/my-items");

@@ -21,8 +21,10 @@
             <a href="${ctx}/my-items" class="${navActive == 'my' ? 'active' : ''}">我的物品</a>
             <a href="${ctx}/wallet" class="${navActive == 'wallet' ? 'active' : ''}">保证金</a>
             <a href="${ctx}/credit" class="${navActive == 'credit' ? 'active' : ''}">信用中心</a>
+            <a href="${ctx}/profile" class="${navActive == 'profile' ? 'active' : ''}">个人资料</a>
             <c:if test="${me.admin}">
                 <a href="${ctx}/admin/dashboard" class="${navActive == 'admin' ? 'active' : ''}">后台</a>
+                <a href="${ctx}/admin/logs" class="${navActive == 'logs' ? 'active' : ''}">操作日志</a>
             </c:if>
         </nav>
         <div class="spacer"></div>

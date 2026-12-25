@@ -9,6 +9,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.List;
 
 public final class UserRepo {
@@ -33,6 +34,55 @@ public final class UserRepo {
 
     public static User findByUsername(String username) {
         return Db.queryOne("SELECT * FROM users WHERE username = ?", UserRepo::map, username);
+    }
+
+    public static boolean usernameExists(String username) {
+        return Db.count("SELECT COUNT(*) FROM users WHERE username = ?", username) > 0;
+    }
+
+    public static boolean studentNoExists(String studentNo, long excludeUserId) {
+        return Db.count("SELECT COUNT(*) FROM users WHERE student_no = ? AND id <> ?",
+                studentNo, excludeUserId) > 0;
+    }
+
+    /** 注册学生账号：创建用户并初始化保证金账户。 */
+    public static User registerStudent(String username, String rawPassword, String realName, String studentNo) {
+        final String password = Passwords.hash(rawPassword);
+        final String now = Dates.now();
+        long id = Db.inTx(conn -> {
+            long uid = 0L;
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO users(username, password, real_name, student_no, role, credit_score, created_at) "
+                            + "VALUES(?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, username);
+                ps.setString(2, password);
+                ps.setString(3, realName);
+                ps.setString(4, studentNo);
+                ps.setString(5, "STUDENT");
+                ps.setInt(6, 80);
+                ps.setString(7, now);
+                ps.executeUpdate();
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    if (keys.next()) {
+                        uid = keys.getLong(1);
+                    }
+                }
+            }
+            if (uid <= 0L) {
+                throw new IllegalStateException("创建用户失败");
+            }
+            DepositRepo.ensure(conn, uid);
+            return uid;
+        });
+        return findById(id);
+    }
+
+    public static void updateProfile(long userId, String realName, String studentNo) {
+        Db.update("UPDATE users SET real_name = ?, student_no = ? WHERE id = ?", realName, studentNo, userId);
+    }
+
+    public static void updatePassword(long userId, String rawPassword) {
+        Db.update("UPDATE users SET password = ? WHERE id = ?", Passwords.hash(rawPassword), userId);
     }
 
     public static User authenticate(String username, String rawPassword) {

@@ -242,3 +242,20 @@ CREATE TABLE IF NOT EXISTS user_events (
     KEY idx_events_user (user_id, created_at),
     KEY idx_events_type (type, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    actor_id       BIGINT       DEFAULT NULL,
+    actor_username VARCHAR(60)  DEFAULT NULL,
+    actor_name     VARCHAR(60)  DEFAULT NULL,
+    action         VARCHAR(40)  NOT NULL,
+    target_type    VARCHAR(30)  DEFAULT NULL,
+    target_id      BIGINT       DEFAULT NULL,
+    detail         VARCHAR(500) DEFAULT NULL,
+    ip             VARCHAR(64)  DEFAULT NULL,
+    created_at     DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_audit_created (created_at),
+    KEY idx_audit_action (action, created_at),
+    KEY idx_audit_actor (actor_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户操作审计日志';

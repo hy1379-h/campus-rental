@@ -1113,3 +1113,13 @@ body.lightbox-open { overflow: hidden; }
 .angle-pill.ok { background: #e7f0e4; color: #3c6447; border-color: #cbdec5; }
 .angle-pill.miss { background: #fbf1e8; color: #9b5c30; border-color: #ecd5be; }
 .angle-pill.opt { background: #f3f0ea; color: #8f8678; border-color: #e7e1d6; }
+
+/* ---------- 注册 / 个人资料 / 分页 ---------- */
+.auth-switch { margin-top: 16px; text-align: center; font-size: 12px; color: var(--muted); }
+.auth-switch a { color: var(--ink); font-weight: 650; margin-left: 4px; border-bottom: 1px solid rgba(38, 37, 33, .35); padding-bottom: 1px; }
+.auth-switch a:hover { border-bottom-color: var(--ink); }
+.pager { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 22px 0 8px; }
+.pager-num { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; color: var(--ink); background: #fff; text-decoration: none; }
+.pager-num:hover { border-color: #b9ae9d; }
+.pager-num.current { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 650; }
+.pager-info { font-size: 11px; color: var(--muted); margin-left: 6px; }

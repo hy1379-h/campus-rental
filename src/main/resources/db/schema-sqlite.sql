@@ -215,3 +215,19 @@ CREATE TABLE IF NOT EXISTS user_events (
 );
 CREATE INDEX IF NOT EXISTS idx_events_user ON user_events(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_events_type ON user_events(type, created_at);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_id       INTEGER,
+    actor_username TEXT,
+    actor_name     TEXT,
+    action         TEXT    NOT NULL,
+    target_type    TEXT,
+    target_id      INTEGER,
+    detail         TEXT,
+    ip             TEXT,
+    created_at     TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_logs(action, created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_actor ON audit_logs(actor_id, created_at);

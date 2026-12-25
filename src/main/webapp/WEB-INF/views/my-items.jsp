@@ -48,6 +48,9 @@
             </div>
             <div style="display:flex; gap:8px;">
                 <a class="btn btn-sm" href="${ctx}/item?id=${it.id}">预览</a>
+                <c:if test="${it.onShelf or it.status == 'OFF_SHELF'}">
+                    <a class="btn btn-sm" href="${ctx}/publish?id=${it.id}">编辑</a>
+                </c:if>
                 <form method="post" action="${ctx}/item/toggle" style="margin:0;">
                     <input type="hidden" name="id" value="${it.id}">
                     <button class="btn btn-sm ${it.onShelf ? 'btn-danger' : ''}" type="submit">

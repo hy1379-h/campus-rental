@@ -1,5 +1,7 @@
 package com.campusrent.web;
 
+import com.campusrent.model.User;
+import com.campusrent.util.Audit;
 import com.campusrent.util.Web;
 import java.io.IOException;
 import javax.servlet.ServletException;
@@ -15,6 +17,10 @@ public class LogoutServlet extends HttpServlet {
             throws ServletException, IOException {
         HttpSession session = req.getSession(false);
         if (session != null) {
+            User user = Web.currentUser(req);
+            if (user != null) {
+                Audit.log(user, req, "LOGOUT", "USER", user.getId(), "退出登录");
+            }
             session.invalidate();
         }
         Web.redirect(req, resp, "/login");

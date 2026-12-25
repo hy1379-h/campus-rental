@@ -26,7 +26,8 @@ public class AuthFilter implements Filter {
         req.setCharacterEncoding("UTF-8");
 
         String path = req.getRequestURI().substring(req.getContextPath().length());
-        boolean open = path.isEmpty() || "/".equals(path) || path.equals("/login") || path.equals("/logout")
+        boolean open = path.isEmpty() || "/".equals(path) || path.equals("/login") || path.equals("/register")
+                || path.equals("/logout")
                 || path.equals("/health") || path.equals("/favicon.ico") || path.startsWith("/assets/");
 
         HttpSession session = req.getSession(false);

@@ -5,6 +5,7 @@ import com.campusrent.model.DepositEntry;
 import com.campusrent.repo.DepositRepo;
 import com.campusrent.repo.OrderRepo;
 import com.campusrent.service.BookingService;
+import com.campusrent.util.Audit;
 import com.campusrent.util.Csv;
 import com.campusrent.util.Dates;
 import com.campusrent.util.Dicts;
@@ -55,6 +56,7 @@ public class WalletServlet extends HttpServlet {
         try {
             Csv.write(resp, "deposit-" + Dates.today() + ".csv",
                     new String[]{"流水号", "类型", "金额(元)", "关联订单", "说明", "时间"}, rows);
+            Audit.log(req, "WALLET_EXPORT", "DEPOSIT_TXN", null, "导出本人保证金流水 " + rows.size() + " 条");
         } catch (Exception ex) {
             resp.sendError(500, "导出失败");
         }
@@ -68,9 +70,14 @@ public class WalletServlet extends HttpServlet {
         try {
             if ("/wallet/withdraw".equals(path)) {
                 BookingService.withdraw(uid, amount, Web.param(req, "method"));
+                Audit.log(req, "WALLET_WITHDRAW", "USER", uid,
+                        "申请提现 " + Dicts.yuan(amount) + "，方式：" + Web.param(req, "method"));
                 Web.flash(req.getSession(), "success", "提现申请已登记，款项将按线下约定退回。");
             } else {
                 BookingService.topUp(uid, amount, Web.param(req, "method"), Web.param(req, "txn"));
+                Audit.log(req, "WALLET_TOPUP", "USER", uid,
+                        "保证金充值 " + Dicts.yuan(amount) + "，方式：" + Web.param(req, "method")
+                                + "，流水：" + Web.param(req, "txn"));
                 Web.flash(req.getSession(), "success", "充值已登记，保证金余额已更新。");
             }
         } catch (BookingService.BizException ex) {

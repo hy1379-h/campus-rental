@@ -80,6 +80,8 @@ public class PhotoServlet extends HttpServlet {
             }
             Part part = req.getPart("file");
             PhotoService.saveOrderPhoto(orderId, stage, me.getId(), Web.param(req, "accessory"), part);
+            com.campusrent.util.Audit.log(req, "ORDER_PHOTO", "ORDER", orderId,
+                    "上传" + PhotoService.stageText(stage) + "照片");
             Web.flash(req.getSession(), "success", PhotoService.stageText(stage) + "已上传，已记入交接记录。");
         } catch (BookingService.BizException ex) {
             Web.flash(req.getSession(), "error", ex.getMessage());

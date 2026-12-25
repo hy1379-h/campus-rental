@@ -53,6 +53,7 @@
                 </label>
                 <button class="btn btn-primary btn-block auth-submit" type="submit">登录</button>
             </form>
+            <div class="auth-switch">还没有账号？<a href="${ctx}/register">注册一个学生账号</a></div>
 
         </div>
         <div class="auth-panel-foot">本地课程项目 · 数据全部本地生成，不涉及真实资金</div>

@@ -38,8 +38,10 @@ CREATE TABLE IF NOT EXISTS items (
     flaws_note   TEXT         DEFAULT NULL,
     purchase_cents INT       NOT NULL DEFAULT 0 COMMENT '买入价',
     purchased_at   DATE      DEFAULT NULL COMMENT '购买日期',
-    maintain_cents INT       NOT NULL DEFAULT 0 COMMENT '年维护成本',
-    created_at          DATETIME     NOT NULL,
+  maintain_cents INT       NOT NULL DEFAULT 0 COMMENT '年维护成本',
+  model3d_status VARCHAR(20) NOT NULL DEFAULT 'NONE' COMMENT 'NONE/GENERATING/READY/FAILED/DEMO',
+  model3d_file   VARCHAR(120) DEFAULT NULL COMMENT '生成的 GLB 文件名（data/models 下）',
+  created_at          DATETIME     NOT NULL,
     PRIMARY KEY (id),
     KEY idx_items_owner (owner_id),
     KEY idx_items_status (status),
@@ -240,3 +242,20 @@ CREATE TABLE IF NOT EXISTS user_events (
     KEY idx_events_user (user_id, created_at),
     KEY idx_events_type (type, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    actor_id       BIGINT       DEFAULT NULL,
+    actor_username VARCHAR(60)  DEFAULT NULL,
+    actor_name     VARCHAR(60)  DEFAULT NULL,
+    action         VARCHAR(40)  NOT NULL,
+    target_type    VARCHAR(30)  DEFAULT NULL,
+    target_id      BIGINT       DEFAULT NULL,
+    detail         VARCHAR(500) DEFAULT NULL,
+    ip             VARCHAR(64)  DEFAULT NULL,
+    created_at     DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_audit_created (created_at),
+    KEY idx_audit_action (action, created_at),
+    KEY idx_audit_actor (actor_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户操作审计日志';

@@ -66,6 +66,14 @@
         <c:if test="${not empty category}">
             <input type="hidden" name="category" value="${category}">
         </c:if>
+        <select name="sort" title="排序方式" style="max-width:150px; flex:0 0 150px;">
+            <option value="hot" ${sort == 'hot' ? 'selected' : ''}>最受欢迎</option>
+            <option value="newest" ${sort == 'newest' ? 'selected' : ''}>最新发布</option>
+            <option value="price_asc" ${sort == 'price_asc' ? 'selected' : ''}>日租从低到高</option>
+            <option value="price_desc" ${sort == 'price_desc' ? 'selected' : ''}>日租从高到低</option>
+            <option value="deposit_asc" ${sort == 'deposit_asc' ? 'selected' : ''}>押金从低到高</option>
+            <option value="rating" ${sort == 'rating' ? 'selected' : ''}>评分优先</option>
+        </select>
         <button class="btn btn-primary" type="submit">筛选</button>
     </div>
 </form>
@@ -151,6 +159,24 @@
         </a>
     </c:forEach>
 </div>
+
+<c:if test="${pages > 1}">
+    <nav class="pager" aria-label="物品列表分页">
+        <c:if test="${pageNo > 1}">
+            <a class="btn btn-sm" href="${ctx}/items?${query}page=${pageNo - 1}">← 上一页</a>
+        </c:if>
+        <c:forEach begin="1" end="${pages}" var="p">
+            <c:choose>
+                <c:when test="${p == pageNo}"><span class="pager-num current" aria-current="page">${p}</span></c:when>
+                <c:otherwise><a class="pager-num" href="${ctx}/items?${query}page=${p}">${p}</a></c:otherwise>
+            </c:choose>
+        </c:forEach>
+        <c:if test="${pageNo < pages}">
+            <a class="btn btn-sm" href="${ctx}/items?${query}page=${pageNo + 1}">下一页 →</a>
+        </c:if>
+        <span class="pager-info">第 ${pageNo} / ${pages} 页 · 共 ${totalOnShelf} 件</span>
+    </nav>
+</c:if>
 
 <script>
     (function () {

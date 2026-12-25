@@ -64,9 +64,9 @@ public final class ItemRepo {
           + "(SELECT p.id FROM item_photos p WHERE p.item_id = i.id ORDER BY p.sort_no, p.id LIMIT 1) AS cover_photo_id "
           + "FROM items i JOIN users u ON u.id = i.owner_id ";
 
-    public static List<Item> search(String category, String keyword, LocalDate start, LocalDate end) {
-        StringBuilder sql = new StringBuilder(BASE_SELECT).append("WHERE i.status = 'ON_SHELF' ");
-        List<Object> params = new ArrayList<Object>();
+    private static String searchWhere(String category, String keyword, LocalDate start, LocalDate end,
+                                      List<Object> params) {
+        StringBuilder sql = new StringBuilder("WHERE i.status = 'ON_SHELF' ");
         if (category != null && !category.isEmpty()) {
             sql.append("AND i.category = ? ");
             params.add(category);
@@ -83,8 +83,49 @@ public final class ItemRepo {
             params.add(Dates.format(end));
             params.add(Dates.format(start));
         }
-        sql.append("ORDER BY i.rent_count DESC, i.id DESC");
-        return Db.query(sql.toString(), ItemRepo::mapWithOwner, params.toArray());
+        return sql.toString();
+    }
+
+    private static String orderBy(String sort) {
+        if ("newest".equals(sort)) {
+            return "ORDER BY i.created_at DESC, i.id DESC ";
+        }
+        if ("price_asc".equals(sort)) {
+            return "ORDER BY i.price_per_day_cents ASC, i.id DESC ";
+        }
+        if ("price_desc".equals(sort)) {
+            return "ORDER BY i.price_per_day_cents DESC, i.id DESC ";
+        }
+        if ("deposit_asc".equals(sort)) {
+            return "ORDER BY i.deposit_cents ASC, i.id DESC ";
+        }
+        if ("rating".equals(sort)) {
+            return "ORDER BY (CASE WHEN i.rating_count = 0 THEN 0 ELSE i.rating_sum * 1.0 / i.rating_count END) DESC, "
+                    + "i.rating_count DESC, i.id DESC ";
+        }
+        return "ORDER BY i.rent_count DESC, i.id DESC ";
+    }
+
+    public static List<Item> search(String category, String keyword, LocalDate start, LocalDate end) {
+        return search(category, keyword, start, end, "hot", -1, 0);
+    }
+
+    public static List<Item> search(String category, String keyword, LocalDate start, LocalDate end,
+                                    String sort, int limit, int offset) {
+        List<Object> params = new ArrayList<Object>();
+        String sql = BASE_SELECT + searchWhere(category, keyword, start, end, params) + orderBy(sort);
+        if (limit > 0) {
+            sql += "LIMIT ? OFFSET ? ";
+            params.add(limit);
+            params.add(Math.max(0, offset));
+        }
+        return Db.query(sql, ItemRepo::mapWithOwner, params.toArray());
+    }
+
+    public static long countSearch(String category, String keyword, LocalDate start, LocalDate end) {
+        List<Object> params = new ArrayList<Object>();
+        String where = searchWhere(category, keyword, start, end, params);
+        return Db.count("SELECT COUNT(*) FROM items i " + where, params.toArray());
     }
 
     public static String createdAt(long itemId) {
@@ -142,6 +183,19 @@ public final class ItemRepo {
 
     public static void updateStatus(long itemId, long ownerId, String status) {
         Db.update("UPDATE items SET status = ? WHERE id = ? AND owner_id = ?", status, itemId, ownerId);
+    }
+
+    /** 编辑物品基础资料（不改归属、状态、历史租借统计与 3D 状态）。 */
+    public static void update(Item item) {
+        Db.update("UPDATE items SET title = ?, category = ?, description = ?, value_cents = ?, deposit_cents = ?, "
+                        + "price_per_day_cents = ?, min_days = ?, max_days = ?, advance_days = ?, cover_emoji = ?, "
+                        + "cover_color = ?, flaws_note = ?, purchase_cents = ?, purchased_at = ?, maintain_cents = ? "
+                        + "WHERE id = ? AND owner_id = ?",
+                item.getTitle(), item.getCategory(), item.getDescription(), item.getValueCents(),
+                item.getDepositCents(), item.getPricePerDayCents(), item.getMinDays(), item.getMaxDays(),
+                item.getAdvanceDays(), item.getCoverEmoji(), item.getCoverColor(), item.getFlawsNote(),
+                item.getRawPurchaseCents(), item.getPurchasedAt(), item.getMaintainCents(),
+                item.getId(), item.getOwnerId());
     }
 
     public static void addBlock(long itemId, LocalDate start, LocalDate end, String kind,
